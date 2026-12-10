@@ -1,0 +1,7 @@
+{
+  "type": "module",
+  "scripts": {
+    "check": "node --check js/main.js && node --check js/player.js && node --check js/creatures.js && node --check js/world.js && node --check js/sky.js && node --check js/audio.js && node --check js/util.js && node --check js/signal.js && node --check js/quality.js && node --check js/terrain-layout.js && node --check js/input.js",
+    "test": "node --test"
+  }
+}

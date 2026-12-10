@@ -1,0 +1,14 @@
+import { chromium } from 'playwright';
+const b=await chromium.launch({args:['--no-sandbox','--enable-unsafe-swiftshader','--disable-gpu-sandbox']});
+const p=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+const errors=[]; p.on('pageerror',e=>errors.push(e.message));
+await p.goto('http://localhost:8080/?q=low',{waitUntil:'domcontentloaded'});
+await p.waitForFunction(()=>window.GM); await p.waitForTimeout(2500);
+await p.screenshot({path:'/home/user/great-migration/shots/13-mobile-title.png'});
+await p.evaluate(()=>document.getElementById('btn-begin').click()); await p.waitForTimeout(2200);
+const before=await p.evaluate(()=>({pos:window.GM.player.pos.toArray(),yaw:window.GM.player.yaw,ratio:window.GM.player.targetSpeed}));
+const canvas=p.locator('#viewport'); await canvas.dispatchEvent('pointerdown',{pointerId:1,pointerType:'touch',clientX:120,clientY:420}); await canvas.dispatchEvent('pointermove',{pointerId:1,pointerType:'touch',clientX:180,clientY:390}); await canvas.dispatchEvent('pointerup',{pointerId:1,pointerType:'touch'});
+await p.locator('#touch-flight [data-key="KeyW"]').dispatchEvent('pointerdown',{pointerId:2,pointerType:'touch'}); await p.waitForTimeout(500); await p.locator('#touch-flight [data-key="KeyW"]').dispatchEvent('pointerup',{pointerId:2,pointerType:'touch'});
+const after=await p.evaluate(()=>({pos:window.GM.player.pos.toArray(),yaw:window.GM.player.yaw,speed:window.GM.player.targetSpeed, errors:window.GM.errors}));
+await p.screenshot({path:'/home/user/great-migration/shots/14-mobile-gameplay.png'});
+console.log(JSON.stringify({before,after,errors},null,2)); await b.close();

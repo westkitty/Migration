@@ -1,0 +1,11 @@
+import {chromium} from 'playwright';
+const b=await chromium.launch({args:['--no-sandbox','--enable-unsafe-swiftshader','--disable-gpu-sandbox']});
+const p=await b.newPage({viewport:{width:1280,height:720}});const errors=[];p.on('pageerror',e=>errors.push(e.message));
+await p.goto('http://localhost:8080/?q=low');await p.waitForFunction(()=>window.GM);await p.evaluate(()=>document.querySelector('#btn-begin').click());await p.waitForTimeout(1200);
+await p.evaluate(()=>{window.GM.setProgress(.87);window.GM.player.pitch=.42;});await p.waitForTimeout(1600);
+const before=await p.evaluate(()=>Array.from(window.GM.river.glowAttr.array));
+await p.evaluate(()=>window.GM.player.onCall('call'));await p.waitForTimeout(300);
+const result=await p.evaluate((before)=>{const after=window.GM.river.glowAttr.array;let changed=0,maxDelta=0;for(let i=0;i<after.length;i++){const d=after[i]-before[i];if(d>.1)changed++;maxDelta=Math.max(maxDelta,d);}return {state:window.GM.getState(),changed,maxDelta,toast:document.querySelector('#river-echo').textContent,toastVisible:document.querySelector('#river-echo').classList.contains('show')};},before);
+await p.screenshot({path:'/home/user/great-migration/shots/16-call-ripple.png'});
+console.log(JSON.stringify({result,errors,appErrors:await p.evaluate(()=>window.GM.errors)},null,2));await b.close();
+if(result.changed===0||!result.toastVisible||errors.length)process.exitCode=1;

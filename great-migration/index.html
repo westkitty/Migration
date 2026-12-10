@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>THE GREAT MIGRATION</title>
+<style>
+  :root {
+    --ink: #f2ecdf;
+    --ink-dim: rgba(242, 236, 223, 0.62);
+    --gold: #e8c37e;
+    --glass: rgba(10, 14, 30, 0.42);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #05070f; }
+  body {
+    font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+    color: var(--ink);
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: default;
+  }
+  body.locked #viewport { cursor: none; }
+  #viewport { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #viewport:focus-visible { outline: 2px solid var(--gold); outline-offset: -3px; }
+
+  /* ---------- shared overlay chrome ---------- */
+  .fade { transition: opacity 1.4s ease; }
+  .sr-only {
+    position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+  .layer {
+    position: fixed; inset: 0; pointer-events: none;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ---------- title ---------- */
+  #ui-title {
+    background:
+      radial-gradient(120% 90% at 50% 110%, rgba(232, 160, 110, 0.20) 0%, transparent 55%),
+      linear-gradient(180deg, rgba(5, 7, 16, 0.62) 0%, rgba(5, 7, 16, 0.30) 45%, rgba(5, 7, 16, 0.72) 100%);
+    opacity: 0; visibility: hidden; transition: opacity 1.8s ease, visibility 1.8s;
+    pointer-events: auto;
+  }
+  #ui-title.show { opacity: 1; visibility: visible; }
+  .title-inner { text-align: center; max-width: 1020px; padding: 24px; }
+  .title-kicker {
+    letter-spacing: 0.62em; text-transform: uppercase;
+    font-size: clamp(10px, 1.4vw, 14px); color: var(--gold); margin-bottom: 28px;
+    opacity: 0.9;
+  }
+  h1.title {
+    font-size: clamp(42px, 8vw, 104px);
+    font-weight: 400;
+    letter-spacing: 0.16em;
+    line-height: 1.02;
+    text-shadow: 0 4px 60px rgba(240, 190, 130, 0.35), 0 2px 18px rgba(0,0,0,0.55);
+    margin-left: 0.18em;
+  }
+  .title-rule {
+    width: 200px; height: 1px; margin: 34px auto;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    opacity: 0.85;
+  }
+  .title-sub {
+    font-style: italic; font-size: clamp(16px, 2.3vw, 24px);
+    color: var(--ink-dim); letter-spacing: 0.06em; line-height: 1.7;
+    margin-bottom: 46px;
+  }
+  #btn-begin {
+    pointer-events: auto;
+    font-family: inherit;
+    font-size: clamp(14px, 1.8vw, 19px);
+    letter-spacing: 0.34em; text-transform: uppercase;
+    color: var(--ink); background: transparent;
+    border: 1px solid rgba(232, 195, 126, 0.55);
+    padding: 18px 54px 17px 62px; border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.5s ease;
+    backdrop-filter: blur(4px);
+  }
+  #btn-begin:hover {
+    background: rgba(232, 195, 126, 0.16);
+    border-color: var(--gold);
+    box-shadow: 0 0 60px rgba(232, 195, 126, 0.28);
+    letter-spacing: 0.42em;
+  }
+  .title-controls {
+    margin-top: 46px; font-size: 12.5px; letter-spacing: 0.14em;
+    color: var(--ink-dim); line-height: 2.3; text-transform: uppercase;
+  }
+  .title-controls b { color: var(--gold); font-weight: 400; }
+  .headphone-note {
+    margin-top: 26px; font-style: italic; letter-spacing: 0.12em;
+    font-size: 13px; color: var(--ink-dim); text-transform: none;
+  }
+
+  /* ---------- chapter cards ---------- */
+  #chapter-card {
+    opacity: 0; visibility: hidden;
+    transition: opacity 1.6s ease, visibility 1.6s;
+    background: radial-gradient(70% 60% at 50% 50%, rgba(5, 8, 20, 0.55), transparent 75%);
+  }
+  #chapter-card.show { opacity: 1; visibility: visible; }
+  .chapter-inner { text-align: center; }
+  #chapter-name {
+    font-size: clamp(13px, 1.9vw, 19px); letter-spacing: 0.58em;
+    text-transform: uppercase; color: var(--gold); margin-bottom: 18px;
+  }
+  #chapter-sub {
+    font-size: clamp(30px, 5vw, 58px); font-weight: 400;
+    letter-spacing: 0.12em; font-style: italic;
+    text-shadow: 0 2px 40px rgba(0,0,0,0.6);
+  }
+
+  /* ---------- captions ---------- */
+  #caption {
+    align-items: flex-end; padding-bottom: 13vh;
+    opacity: 0; transition: opacity 1.2s ease;
+  }
+  #caption.show { opacity: 1; }
+  #caption-text {
+    max-width: 720px; text-align: center;
+    font-size: clamp(17px, 2.4vw, 25px); font-style: italic;
+    letter-spacing: 0.05em; line-height: 1.75;
+    color: var(--ink);
+    text-shadow: 0 2px 26px rgba(0, 0, 0, 0.85), 0 0 60px rgba(10, 14, 34, 0.8);
+    padding: 0 30px;
+  }
+
+  /* ---------- HUD ---------- */
+  #hud {
+    opacity: 0; transition: opacity 1.2s ease;
+    align-items: stretch; justify-content: stretch;
+  }
+  body.playing #hud { opacity: 1; }
+  .hud-corner {
+    position: fixed; padding: 26px 30px; pointer-events: none;
+    font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--ink-dim);
+  }
+  .hud-top-left { top: 0; left: 0; }
+  .hud-top-right { top: 0; right: 0; text-align: right; }
+  .hud-bottom-left { bottom: 0; left: 0; line-height: 2.1; padding-bottom: 110px; }
+  .hud-bottom-right { bottom: 0; right: 0; text-align: right; }
+  .hud-value { color: var(--ink); font-size: 15px; letter-spacing: 0.12em; margin-top: 4px; }
+  .bond-track {
+    width: 150px; height: 2px; margin-top: 10px;
+    background: rgba(242, 236, 223, 0.18); border-radius: 2px; overflow: hidden;
+  }
+  #bond-fill {
+    height: 100%; width: 25%;
+    background: linear-gradient(90deg, var(--gold), #bfe8ff);
+    transition: width 0.8s ease;
+    box-shadow: 0 0 12px rgba(232, 195, 126, 0.7);
+  }
+  #compass {
+    position: fixed; top: 30px; left: 50%; width: 46px; height: 46px;
+    margin-left: -23px; pointer-events: none; opacity: 0.85;
+  }
+  #compass-arrow {
+    width: 100%; height: 100%;
+    transition: transform 0.25s ease;
+  }
+  #compass { opacity: 0; transition: opacity .8s ease; }
+  body.playing #compass { opacity: .85; }
+  #compass svg { width: 100%; height: 100%; filter: drop-shadow(0 0 8px rgba(0,0,0,0.6)); }
+
+  /* ---------- action buttons ---------- */
+  #actions {
+    position: fixed; bottom: 34px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 18px; pointer-events: none;
+    opacity: 0; transition: opacity 1.2s ease;
+  }
+  body.playing #actions { opacity: 1; }
+  .action-btn {
+    pointer-events: auto;
+    font-family: inherit; font-size: 11px; letter-spacing: 0.26em;
+    text-transform: uppercase; color: var(--ink);
+    background: var(--glass); border: 1px solid rgba(242, 236, 223, 0.22);
+    padding: 13px 26px; border-radius: 999px; cursor: pointer;
+    transition: all 0.35s ease; backdrop-filter: blur(8px);
+  }
+  .action-btn:hover {
+    border-color: var(--gold); color: var(--gold);
+    box-shadow: 0 0 34px rgba(232, 195, 126, 0.25);
+    background: rgba(232, 195, 126, 0.12);
+  }
+  .action-btn small { display: block; font-size: 9px; letter-spacing: 0.18em; opacity: 0.6; margin-top: 4px; }
+
+  /* ---------- event alert ---------- */
+  #event-alert {
+    align-items: flex-start; padding-top: 16vh;
+    opacity: 0; transition: opacity 0.9s ease;
+  }
+  #event-alert.show { opacity: 1; }
+  #event-alert-text {
+    font-size: clamp(15px, 2vw, 20px); letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--gold); text-align: center;
+    text-shadow: 0 0 30px rgba(232, 195, 126, 0.5), 0 2px 20px rgba(0,0,0,0.8);
+    padding: 0 30px;
+  }
+
+  /* ---------- end card ---------- */
+  #end-card {
+    background: radial-gradient(90% 90% at 50% 60%, rgba(10, 18, 44, 0.78), rgba(4, 6, 14, 0.95));
+    opacity: 0; visibility: hidden; transition: opacity 2.4s ease, visibility 2.4s;
+    pointer-events: auto;
+  }
+  #end-card.show { opacity: 1; visibility: visible; }
+  .end-inner { text-align: center; max-width: 640px; padding: 24px; }
+  .end-kicker {
+    letter-spacing: 0.58em; text-transform: uppercase; font-size: 12px;
+    color: var(--gold); margin-bottom: 26px;
+  }
+  .end-title {
+    font-size: clamp(30px, 5vw, 54px); font-style: italic; font-weight: 400;
+    letter-spacing: 0.1em; margin-bottom: 30px; line-height: 1.35;
+  }
+  #end-stats {
+    font-size: clamp(14px, 1.8vw, 17px); line-height: 2.3;
+    color: var(--ink-dim); letter-spacing: 0.05em; margin-bottom: 44px;
+  }
+  #end-stats b { color: var(--ink); font-weight: 400; }
+  #btn-again {
+    pointer-events: auto;
+    font-family: inherit; font-size: 13px; letter-spacing: 0.32em;
+    text-transform: uppercase; color: var(--ink);
+    background: transparent; border: 1px solid rgba(232, 195, 126, 0.55);
+    padding: 16px 48px; border-radius: 999px; cursor: pointer; transition: all 0.5s ease;
+  }
+  #btn-again:hover { background: rgba(232, 195, 126, 0.16); box-shadow: 0 0 50px rgba(232, 195, 126, 0.28); }
+
+  /* ---------- misc ---------- */
+  #lock-hint {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    font-size: 13px; letter-spacing: 0.32em; text-transform: uppercase;
+    color: var(--ink-dim); opacity: 0; transition: opacity 1s ease;
+    pointer-events: none; text-shadow: 0 2px 20px rgba(0,0,0,0.8);
+  }
+  #lock-hint.show { opacity: 1; }
+  #mute-wrap { position: fixed; top: 24px; right: 26px; z-index: 40; }
+  #btn-mute {
+    font-family: inherit; font-size: 10px; letter-spacing: 0.24em; text-transform: uppercase;
+    color: var(--ink-dim); background: var(--glass); border: 1px solid rgba(242,236,223,0.18);
+    padding: 9px 18px; border-radius: 999px; cursor: pointer; backdrop-filter: blur(8px);
+  }
+  #error-box {
+    display: none; position: fixed; bottom: 12px; left: 12px; z-index: 999;
+    background: rgba(120, 20, 20, 0.88); color: #fff; font: 12px/1.5 monospace;
+    padding: 10px 14px; border-radius: 8px; max-width: 60vw;
+  }
+  .vignette {
+    position: fixed; inset: 0; pointer-events: none;
+    background: radial-gradient(120% 100% at 50% 50%, transparent 58%, rgba(4, 6, 16, 0.42) 100%);
+    mix-blend-mode: multiply;
+  }
+
+  /* ---------- visual finish pass: quiet, readable expedition instruments ---------- */
+  :root {
+    --ink: #f4f0e8;
+    --ink-dim: rgba(231, 231, 239, .73);
+    --gold: #f1cc88;
+    --glass: rgba(9, 15, 31, .66);
+    --line: rgba(215, 225, 246, .2);
+  }
+  button { -webkit-tap-highlight-color: transparent; }
+  button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+  .hud-corner {
+    padding: 15px 18px;
+    border: 1px solid rgba(215,225,246,.12);
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(8,13,28,.66), rgba(8,13,28,.28));
+    box-shadow: 0 12px 34px rgba(0,0,0,.15), inset 0 1px 0 rgba(255,255,255,.035);
+    backdrop-filter: blur(12px) saturate(120%);
+    -webkit-backdrop-filter: blur(12px) saturate(120%);
+    font: 600 10px/1.55 Inter, Avenir, system-ui, sans-serif;
+    letter-spacing: .19em;
+    color: rgba(239,239,247,.78);
+  }
+  .hud-top-left { top: 18px; left: 22px; }
+  .hud-top-right { top: 18px; right: 146px !important; }
+  .hud-bottom-left { bottom: 20px; left: 22px; padding-bottom: 14px; line-height: 1.9; }
+  .hud-value { font: 600 12px/1.4 Inter, Avenir, system-ui, sans-serif; color: #fff7e9; letter-spacing: .09em; }
+  .bond-track { height: 3px; width: 166px; background: rgba(238,241,250,.18); }
+  #bond-fill { background: linear-gradient(90deg, #e4b86e 0%, #9bd7eb 55%, #c2efff 100%); }
+  #compass { top: 22px; width: 42px; height: 42px; margin-left: -21px; }
+  #compass svg { filter: drop-shadow(0 2px 8px rgba(0,0,0,.65)); }
+  #journey-track {
+    position: fixed; z-index: 4; top: 74px; left: 50%; transform: translateX(-50%);
+    width: min(250px, 36vw); pointer-events: none; opacity: 0;
+    transition: opacity 1s ease;
+  }
+  body.playing #journey-track { opacity: .92; }
+  #journey-label { display: block; margin-bottom: 7px; text-align: center; color: rgba(241,240,246,.68);
+    font: 600 8px/1.2 Inter, Avenir, system-ui, sans-serif; letter-spacing: .25em; }
+  .journey-rail { height: 2px; overflow: hidden; background: rgba(233,235,244,.2); border-radius: 3px; }
+  #journey-fill { width: 0%; height: 100%; background: linear-gradient(90deg, #e8bd77, #b8e8f4); box-shadow: 0 0 10px rgba(182,227,244,.7); transition: width .35s linear; }
+  #actions { gap: 10px; bottom: 23px; }
+  #river-echo {
+    position: fixed; z-index: 12; left: 50%; bottom: 96px; transform: translate(-50%, 8px);
+    width: max-content; max-width: min(90vw, 560px); padding: 9px 16px;
+    border: 1px solid rgba(154,220,242,.22); border-radius: 999px;
+    background: rgba(8,15,31,.66); color: rgba(211,238,247,.92);
+    font: 600 9px/1.3 Inter, Avenir, system-ui, sans-serif; letter-spacing: .2em; text-align: center;
+    opacity: 0; visibility: hidden; pointer-events: none;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    transition: opacity .35s ease, transform .35s ease, visibility .35s;
+  }
+  #river-echo.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+  .action-btn.has-response { color: #d9f6ff; border-color: rgba(165,229,248,.75); box-shadow: 0 0 28px rgba(124,214,241,.24), inset 0 1px 0 rgba(255,255,255,.14); }
+  .action-btn { 
+    min-width: 98px; padding: 11px 17px 10px; border-color: rgba(222,231,247,.2);
+    background: linear-gradient(180deg, rgba(16,23,42,.8), rgba(8,13,27,.72));
+    box-shadow: 0 8px 26px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.06);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    font: 650 9px/1.2 Inter, Avenir, system-ui, sans-serif; letter-spacing: .2em;
+    touch-action: none;
+  }
+  .action-btn:hover, .action-btn:focus-visible { transform: translateY(-2px); border-color: rgba(241,204,136,.72); color: #ffe4aa; }
+  .action-btn:active { transform: translateY(0) scale(.97); background: rgba(204,160,92,.28); }
+  .action-btn small { font: 500 8px/1.25 Inter, Avenir, system-ui, sans-serif; letter-spacing: .12em; opacity: .7; }
+  #btn-mute { border-color: rgba(222,231,247,.22); color: rgba(244,240,232,.8); }
+  .title-inner { padding: 16px 24px; }
+  .title-controls-touch { display: none; }
+  .title-kicker { margin-bottom: 18px; }
+  .title-rule { margin: 24px auto; }
+  .title-sub { margin-bottom: 30px; }
+  .title-controls { margin-top: 30px; }
+  .headphone-note { margin-top: 16px; }
+  #event-alert-text { padding: 13px 24px; border: 1px solid rgba(241,204,136,.28); border-radius: 999px;
+    background: rgba(10,15,29,.5); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  #caption-text { max-width: 760px; padding: 14px 28px; border-top: 1px solid rgba(234,226,207,.23);
+    background: linear-gradient(180deg, rgba(9,12,24,0), rgba(9,12,24,.3)); }
+  #touch-flight { display: none; }
+  #touch-hint { display: none; }
+  @media (max-width: 760px) {
+    .hud-corner { padding: 10px 12px; font-size: 8px; letter-spacing: .13em; border-radius: 11px; }
+    .hud-top-left { left: 10px; top: 10px; }
+    .hud-top-right { right: 10px !important; top: 10px; padding-right: 92px; }
+    .hud-bottom-left { left: 10px; bottom: 84px; max-width: 54vw; }
+    .hud-value { font-size: 10px; }
+    .bond-track { width: 120px; }
+    #compass { top: 106px; }
+    #journey-track { top: 112px; width: 34vw; left: auto; right: 14px; transform: none; }
+    #journey-label { font-size: 7px; }
+    #river-echo { top: 158px; bottom: auto; width: calc(100% - 28px); font-size: 8px; }
+    #actions { bottom: max(12px, env(safe-area-inset-bottom)); width: calc(100% - 20px); justify-content: center; gap: 6px; }
+    .action-btn { min-width: 0; flex: 1; max-width: 112px; padding: 10px 5px; font-size: 8px; letter-spacing: .13em; }
+    .action-btn small { font-size: 7px; letter-spacing: .06em; }
+    #mute-wrap { right: 10px; top: 10px; }
+    .hud-top-right { top: 48px; right: 10px !important; padding: 7px 11px; }
+    .title-controls-desktop { display: none; }
+    .title-controls-touch { display: block; }
+    body.playing #touch-flight { display: grid; }
+    .hud-bottom-left div:not(#touch-hint) { display: none; }
+    #touch-hint { display: block; }
+    #touch-flight { position: fixed; display: none; grid-template-columns: repeat(2, 48px); gap: 7px; right: 12px; bottom: 90px; z-index: 6; }
+    #touch-flight button { min-height: 44px; border: 1px solid rgba(221,231,248,.24); border-radius: 13px; color: rgba(248,244,234,.9); background: rgba(10,16,32,.65); backdrop-filter: blur(10px); font: 650 8px/1 Inter,system-ui,sans-serif; letter-spacing: .11em; touch-action: none; }
+    #touch-flight button:active, #touch-flight button.is-held { border-color: var(--gold); color: var(--gold); background: rgba(202,159,91,.3); }
+    #touch-flight button:last-child { grid-column: 1 / span 2; }
+    #touch-flight button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    #btn-mute { padding: 8px 10px; font-size: 8px; }
+    #caption { padding-bottom: 19vh; }
+    .title-controls { max-width: 90vw; margin: 28px auto 0; font-size: 10px; line-height: 2; }
+    .title-sub br { display: none; }
+  }
+  /* In short landscape, park the repeatable touch hint under the bond meter so story captions stay low and clear of the flight view. */
+  @media (max-height: 520px) {
+    .hud-bottom-left { top: 64px; bottom: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+    }
+  }
+
+</style>
+<script type="importmap">
+{ "imports": { "three": "./lib/three.module.js" } }
+</script>
+</head>
+<body>
+  <canvas id="viewport" tabindex="0" role="img" aria-label="Interactive sky-ray migration flight scene" aria-describedby="control-description"></canvas>
+  <p id="control-description" class="sr-only">Fly beside the migrating herd. Use the arrow keys to steer, W and S to change speed, Space and Q to rise or sink, A and D to drift, Shift to boost, C to call, hold G to guide, E to soothe, and H to rejoin. Mouse and touch controls are also available.</p>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <!-- HUD -->
+  <div id="hud" class="layer" role="group" aria-label="Flight status and controls">
+    <div class="hud-corner hud-top-left">
+      <div>Bond with the herd</div>
+      <div class="bond-track"><div id="bond-fill" role="progressbar" aria-label="Bond with the herd" aria-valuemin="0" aria-valuemax="100" aria-valuenow="25"></div></div>
+    </div>
+    <div class="hud-corner hud-top-right" style="right: 140px;">
+      <div>Speed <span class="hud-value" id="speed" style="display:inline">—</span></div>
+      <div style="margin-top:8px">Altitude <span class="hud-value" id="altitude" style="display:inline">—</span></div>
+    </div>
+    <div class="hud-corner hud-bottom-left">
+      <div><b style="color:var(--gold);font-weight:400">Mouse / Arrows</b> — look &amp; steer</div>
+      <div><b style="color:var(--gold);font-weight:400">W / S</b> — speed &nbsp;·&nbsp; <b style="color:var(--gold);font-weight:400">Shift</b> — boost</div>
+      <div><b style="color:var(--gold);font-weight:400">Space / Q</b> — rise / sink &nbsp;·&nbsp; <b style="color:var(--gold);font-weight:400">A / D</b> — drift</div>
+      <div id="touch-hint">Swipe to steer · touch flight pad to adjust</div>
+    </div>
+  </div>
+
+  <div id="journey-track" role="progressbar" aria-label="Migration journey progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="Highlands, 0 percent"><span id="journey-label">HIGHLANDS</span><div class="journey-rail"><div id="journey-fill"></div></div></div>
+  <div id="compass"><div id="compass-arrow">
+    <svg viewBox="0 0 46 46">
+      <circle cx="23" cy="23" r="21" fill="rgba(10,14,30,0.35)" stroke="rgba(232,195,126,0.5)" stroke-width="1"/>
+      <path d="M23 7 L29 27 L23 23 L17 27 Z" fill="#e8c37e"/>
+    </svg>
+  </div></div>
+
+  <div id="river-echo" role="status" aria-live="polite"></div>
+
+  <!-- action buttons -->
+  <div id="actions">
+    <button class="action-btn" id="btn-call" aria-label="Call, left click or C">Call<small>left click · C</small></button>
+    <button class="action-btn" id="btn-guide" aria-label="Hold to guide, right click or G">Guide<small>hold right click · G</small></button>
+    <button class="action-btn" id="btn-soothe" aria-label="Soothe, E">Soothe<small>E</small></button>
+    <button class="action-btn" id="btn-rejoin" aria-label="Rejoin the herd, H">Rejoin<small>H</small></button>
+  </div>
+
+  <div id="touch-flight" aria-label="Touch flight controls">
+    <button data-key="Space" aria-label="Rise">RISE</button>
+    <button data-key="KeyQ" aria-label="Sink">SINK</button>
+    <button data-key="KeyW" aria-label="Increase speed">FAST</button>
+    <button data-key="KeyS" aria-label="Decrease speed">SLOW</button>
+    <button data-key="ShiftLeft" aria-label="Boost">BOOST</button>
+  </div>
+
+  <!-- chapter card -->
+  <div id="chapter-card" class="layer" role="status" aria-live="polite">
+    <div class="chapter-inner">
+      <div id="chapter-name"></div>
+      <div id="chapter-sub"></div>
+    </div>
+  </div>
+
+  <!-- caption -->
+  <div id="caption" class="layer" role="status" aria-live="polite">
+    <div id="caption-text"></div>
+  </div>
+
+  <!-- event alert -->
+  <div id="event-alert" class="layer">
+    <div id="event-alert-text" role="alert"></div>
+  </div>
+
+  <!-- title -->
+  <div id="ui-title" class="layer">
+    <div class="title-inner">
+      <div class="title-kicker">A living journey in three movements</div>
+      <h1 class="title">THE GREAT<br/>MIGRATION</h1>
+      <div class="title-rule"></div>
+      <div class="title-sub">
+        Fly beside the sky rays — ancient creatures of wind and light —<br/>
+        and guide their herd across the heavens.
+      </div>
+      <button id="btn-begin">Begin the journey</button>
+      <div class="title-controls title-controls-desktop">
+        <b>Mouse / Arrows</b> steer &nbsp;·&nbsp; <b>W S</b> speed &nbsp;·&nbsp; <b>Shift</b> boost &nbsp;·&nbsp;
+        <b>Left click / C</b> call &nbsp;·&nbsp; <b>Hold right click / G</b> guide &nbsp;·&nbsp; <b>E</b> soothe &nbsp;·&nbsp; <b>H</b> rejoin
+      </div>
+      <div class="title-controls title-controls-touch">Swipe to steer · use the flight pad to rise, sink, change speed, or boost.<br/>Tap Call, Guide, Soothe, or Rejoin to stay with the herd.</div>
+      <div class="headphone-note">Headphones recommended — the herd sings.</div>
+    </div>
+  </div>
+
+  <!-- end -->
+  <div id="end-card" class="layer">
+    <div class="end-inner">
+      <div class="end-kicker">The journey is complete</div>
+      <div class="end-title">You crossed with them.</div>
+      <div id="end-stats"></div>
+      <button id="btn-again">Fly again</button>
+    </div>
+  </div>
+
+  <div id="lock-hint">Click to take the reins · Esc releases the cursor</div>
+
+  <div id="mute-wrap"><button id="btn-mute">Sound on</button></div>
+  <div id="error-box"></div>
+
+  <script type="module">
+    import './js/main.js';
+    // mark playing state for HUD visibility
+    const obs = () => {
+      const t = document.getElementById('ui-title');
+      if (t && !t.classList.contains('show')) document.body.classList.add('playing');
+    };
+    setInterval(obs, 500);
+  </script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+import {chromium} from 'playwright';
+const b=await chromium.launch({args:['--no-sandbox','--enable-unsafe-swiftshader','--disable-gpu-sandbox']});
+const p=await b.newPage({viewport:{width:1280,height:720}});const errors=[];p.on('pageerror',e=>errors.push(e.message));
+await p.emulateMedia({reducedMotion:'reduce'});await p.goto('http://localhost:8080/?q=low');await p.waitForFunction(()=>window.GM);await p.evaluate(()=>document.querySelector('#btn-begin').click());await p.waitForTimeout(600);
+const reduced=await p.evaluate(()=>({enabled:window.GM.player.reducedMotion,transition:getComputedStyle(document.querySelector('#actions')).transitionDuration}));
+await p.evaluate(()=>{window.GM.setProgress(.87);window.GM.player.pos.set(18600,3900,-320);window.GM.player.onCall('call');});
+await p.waitForTimeout(7000);
+const state=await p.evaluate(()=>({toast:document.querySelector('#river-echo').textContent,signalAge:window.GM.getState().signalAge,signal:window.GM.getState().signalStrength}));
+console.log(JSON.stringify({reduced,state,errors,appErrors:await p.evaluate(()=>window.GM.errors)},null,2));await b.close();
+if(!reduced.enabled||!state.toast.includes('SECOND CURRENT')||errors.length)process.exitCode=1;

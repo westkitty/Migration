@@ -1,34 +1,13 @@
 # Project state
 
-This record ships with [westkitty/Project-Template](https://github.com/westkitty/Project-Template). Use it to resume work. Replace the angle-bracket placeholders for a repository created from the template.
+- Project: The Great Migration
+- Repository: https://github.com/westkitty/Migration
+- Branch: main
+- Pages: https://westkitty.github.io/Migration/
+- Source: workspace-01a25cfa-003e-7fa4-b01e-8726b1cb3f15.zip
+- Source SHA-256: 53cdc23ebedd08437975cd5d800317ce0096897f7359fb2302e2c18788e05b05
+- Date: 2026-12-09 America/Detroit
 
-| Item | Value |
-| --- | --- |
-| Project | `<PROJECT_NAME>` |
-| Summary | `<PROJECT_PURPOSE>` |
-| Repository | `<REPOSITORY_URL>` |
-| Owner | `<OWNER>` |
-| Status | Template starter. Project-specific work begins after setup. |
-| Branch | Repository's configured default branch |
-| Live URL | `<LIVE_URL>` |
-| Last updated | `<YYYY-MM-DD>` |
+The original project archive is imported under its original directory structure. The generic starter is superseded; initial Git history remains intact. Root npm scripts delegate to the game, and GitHub Actions publishes only the runtime files. Deployment success must be verified against the resulting commit, not inferred from the old template run.
 
-## Current checklist
-
-- [ ] Set project identity, maintainer, and private security reporting route.
-- [ ] Validate the customized starter and record the result.
-- [ ] If publishing, select **GitHub Actions** under **Settings → Pages**, deploy, and verify the live URL.
-- [ ] If using a board, link it to this repository and record its URL.
-
-## Completed in the template
-
-- Static web starter, local preview instructions, and automated checks.
-- Issue and pull request templates, release checklist, and documentation for deploying and tracking work.
-
-## Known limitations
-
-Pages source selection is a repository setting outside the repository source files. Project boards and deployment protection rules are also managed in GitHub. Check those settings for each new repository.
-
-## Resume
-
-Confirm the repository and default branch, read this checklist and the latest [evidence](EVIDENCE.md), then run local validation. Pick the next unchecked item and record its outcome here and in the [feature matrix](FEATURE_MATRIX.md).
+Run `npm run check` and `npm test` before further changes. See the game README, source audit notes, and screenshots in `great-migration/`. Full manual playthrough and real-device verification remain separate tasks.

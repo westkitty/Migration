@@ -25,3 +25,11 @@ Add a record when you verify a change. Capture the exact commit and target envir
 | Known limitations | This local record covers a Chrome run with emulated viewport sizes. Capture hosted and project-board verification for each repository separately. |
 
 A repository created from this template starts with its own unverified configuration. Record the first validation run, browser preview, and any live deployment for that repository using the fields above.
+
+## The Great Migration import (2026-12-09 America/Detroit)
+
+- Archive SHA-256: `53cdc23ebedd08437975cd5d800317ce0096897f7359fb2302e2c18788e05b05`.
+- All 65 extracted file bytes checked against the ZIP before changes.
+- Root package scripts and GitHub workflows adapted for deployment; game runtime and source evidence left intact.
+- Source checks and 14 game logic tests passed in the inspection environment. Pages workflow runs these again.
+- The initial template deployment is not evidence of the imported game deployment. Inspect the new commit's Actions runs and live site.

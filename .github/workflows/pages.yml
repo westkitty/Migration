@@ -24,12 +24,19 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/configure-pages@v5
-      - name: Validate repository
-        run: python3 -m unittest discover -s tests -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate game
+        run: |
+          npm run check
+          npm test
       - name: Stage public files
         run: |
           mkdir -p dist-pages
-          install -m 0644 index.html styles.css app.js .nojekyll dist-pages/
+          cp great-migration/index.html dist-pages/
+          cp -R great-migration/js great-migration/lib dist-pages/
+          touch dist-pages/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist-pages
